@@ -8,7 +8,14 @@
     "encoder",
     "wasm",
     "webassembly",
-    "optimise"
+    "optimise",
+    "gifski",
+    "animation",
+    "browser",
+    "nodejs",
+    "deno",
+    "bun",
+    "cloudflare-workers"
   ],
   "exports": {
     ".": {

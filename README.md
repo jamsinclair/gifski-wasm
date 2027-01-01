@@ -1,6 +1,8 @@
 # gifski-wasm
 
-Brings [gifski](https://github.com/ImageOptim/gifski) to the web.
+Make high-quality animated GIFs from JavaScript with [gifski](https://github.com/ImageOptim/gifski).
+
+Works in browsers, Node.js, Deno, Bun and Cloudflare Workers. You use the same import in all of them, with no setup.
 
 > gifski converts video frames to GIF animations using pngquant's fancy features for efficient cross-frame palettes and temporal dithering. It produces animated GIFs that use thousands of colors per frame.
 
@@ -19,7 +21,7 @@ npm i -S gifski-wasm
 
 ## Usage
 
-Import `encode` and call it. In browsers, Node.js 20+, Deno, Bun and Cloudflare Workers, the Wasm loads on first use with no setup.
+Import `encode` and call it. The Wasm loads on first use.
 
 ```js
 import encode from 'gifski-wasm';
@@ -39,6 +41,15 @@ for (let x = 0; x < canvas.width; x += 10) {
 
 const gif = await encode({ frames });
 ```
+
+### Where it runs
+
+| Runtime            | Threads                                                                    |
+| ------------------ | -------------------------------------------------------------------------- |
+| Browsers           | On by default in a Web Worker, if your page [sends two headers](#browsers) |
+| Node.js 20+        | Call [`init({ threads: 4 })`](#nodejs-deno-and-bun). Needs Node.js 22+     |
+| Deno and Bun       | Call [`init({ threads: 4 })`](#nodejs-deno-and-bun)                        |
+| Cloudflare Workers | One thread only. [See the example](/examples/cloudflare-worker-esm-format) |
 
 ### encode(options): Promise&lt;Uint8Array&gt;
 
