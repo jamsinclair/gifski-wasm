@@ -1,5 +1,20 @@
 # Changelog
 
+## 2.3.0
+
+### Performance Improvements
+
+- Multi-threaded encoding takes about 35-45% less time and uses much less memory. Threads no longer wait on each other, which could cause encoding to hang ([#5](https://github.com/jamsinclair/gifski-wasm/issues/5)).
+- The wasm files are about 15-18% smaller.
+
+### Improvements
+
+- Updates to gifski 1.35.0. GIFs may be slightly larger than before (3.7% in our test).
+
+### Browser support
+
+- Built with a newer Rust version, which needs Chrome 96+, Firefox 79+ or Safari 15+.
+
 ## 2.2.0
 
 ### Improvements
