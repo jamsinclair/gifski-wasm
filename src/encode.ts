@@ -7,7 +7,9 @@ let gifskiModule: ReturnType<typeof initGifskiModule>;
 
 export async function init(moduleOrPath?: InitInput) {
   if (!gifskiModule) {
-    gifskiModule = initGifskiModule(moduleOrPath);
+    gifskiModule = initGifskiModule(
+      moduleOrPath && { module_or_path: moduleOrPath }
+    );
   }
 
   return gifskiModule;
