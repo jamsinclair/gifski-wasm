@@ -129,7 +129,7 @@ dependencies = [
 [[package]]
 name = "gifski"
 version = "1.35.0"
-source = "git+https://github.com/jamsinclair/gifski-lite.git?branch=wasm-rayon#502d766ec331bed44d4c826780dfc99308666df7"
+source = "git+https://github.com/jamsinclair/gifski-lite.git?branch=main#502d766ec331bed44d4c826780dfc99308666df7"
 dependencies = [
  "crossbeam-channel",
  "crossbeam-utils",
