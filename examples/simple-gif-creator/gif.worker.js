@@ -1,4 +1,4 @@
-import encode from 'gifski-wasm/multi-thread';
+import encode from 'gifski-wasm';
 
 let encoding = false;
 

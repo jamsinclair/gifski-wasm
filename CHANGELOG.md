@@ -9,10 +9,12 @@
 - `width` and `height` are optional when the frames are `ImageData`.
 - `loopCount` sets how many times the animation plays. You can pass in what `decodeAnimated` from @jsquash/gif or @jsquash/webp returns.
 - One frame is enough to make a GIF.
-- `init({ module })` loads a Wasm file you choose, and `init({ threads })` limits the threads in `gifski-wasm/multi-thread`.
+- `gifski-wasm` uses threads in browsers by itself, in a Web Worker on a cross-origin isolated page. `gifski-wasm/multi-thread` still works and does the same.
+- `init({ module })` loads a Wasm file you choose, and `init({ threads })` sets the number of threads.
 
 ### Fixes
 
+- Threads build with the default settings of Vite 5, 6 and 7. They needed `worker.format: 'es'` before.
 - `gifski-wasm/node` works from any folder. It looked for its Wasm file next to the folder you ran Node.js from.
 - Fractions in `fps`, `frameDurations` and `duration` count. `fps: 0.5` used to make 20ms frames.
 - Wrong options give a `TypeError` that says what to change, instead of `RuntimeError: unreachable`.
@@ -27,6 +29,7 @@
 ### Changes to check
 
 - Options that were ignored or rounded before can now throw, such as `quality: 150` or a number passed as a string.
+- `init(module)` from `gifski-wasm/multi-thread` runs on one thread. Use `init({ module, threads })` to load a threaded file.
 - `init` resolves to nothing. It used to resolve to the internal Wasm exports.
 
 ## 2.3.0

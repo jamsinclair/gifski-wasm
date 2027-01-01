@@ -12,7 +12,7 @@ export type InitInput =
 export interface InitOptions {
   /** Wasm to use instead of the file gifski-wasm would load. */
   module?: InitInput;
-  /** Number of threads. For Node.js, Deno, Bun and `gifski-wasm/multi-thread`. Other builds use one thread. */
+  /** Number of threads. Node.js, Deno and Bun use one by default, and browsers use one for each CPU core. */
   threads?: number;
 }
 

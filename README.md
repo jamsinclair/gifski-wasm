@@ -93,9 +93,11 @@ const gif = await encode({ ...animation, quality: 90 });
 
 ## Use threads
 
-`encode` uses one thread unless you ask for more. In our test, eight threads encoded an animation over four times faster than one.
+In our test, eight threads encoded an animation over four times faster than one.
 
 ### Node.js, Deno and Bun
+
+These use one thread unless you ask for more:
 
 ```js
 import encode, { init } from 'gifski-wasm';
@@ -113,13 +115,16 @@ If you can run the native [gifski](https://github.com/ImageOptim/gifski) command
 
 ### Browsers
 
-1. Import from `gifski-wasm/multi-thread`.
+`encode` uses threads by itself when it can. To turn them on:
+
 1. Move your calls to `encode` into a [Web Worker](https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API/Using_web_workers).
 1. Send these headers with your page ([browsers require them](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/SharedArrayBuffer#security_requirements)):
    - `Cross-Origin-Opener-Policy: same-origin`
    - `Cross-Origin-Embedder-Policy: require-corp`
 
-It uses a thread for each CPU core. To use fewer, call `init({ threads: 4 })` first. If the browser can't start threads, `encode` uses one thread.
+It starts a thread for each CPU core. To use fewer, call `init({ threads: 4 })` before `encode`. If the browser can't start threads, `encode` uses one.
+
+You no longer need to import from `gifski-wasm/multi-thread`, but it still works.
 
 [See the example project](/examples/simple-gif-creator/).
 
@@ -139,7 +144,7 @@ await init({ module: gifskiModule });
 const gif = await encode({ frames, fps: 12 });
 ```
 
-`module` can be a compiled `WebAssembly.Module`, bytes, a URL or a `Response`. In Node.js, Deno and Bun, a custom module runs on one thread. With `gifski-wasm/multi-thread`, pass the file from `pkg-parallel` if you want threads.
+`module` can be a compiled `WebAssembly.Module`, bytes, a URL or a `Response`. It runs on one thread. To use threads in a browser, pass the file from `pkg-parallel` and set `threads` too: `init({ module, threads: 4 })`.
 
 The older form, `init(module)`, still works. The [legacy Cloudflare Worker example](/examples/cloudflare-worker-legacy/README.md) uses it.
 
