@@ -15,6 +15,8 @@ npm i -S gifski-wasm
 # Or your favourite package manager alternative
 ```
 
+**License:** AGPL-3.0-or-later, the same as gifski. [Check what that means for your project](#license) before you use it.
+
 ## Usage
 
 Import `encode` and call it. In browsers, Node.js 20+, Deno, Bun and Cloudflare Workers, the Wasm loads on first use with no setup.
@@ -102,6 +104,7 @@ await init({ threads: 4 });
 const gif = await encode({ frames, width: 640, height: 360, fps: 12 });
 ```
 
+- Threads need Node.js 22 or later.
 - Call `init` once, before `encode`. You can't change the number of threads after they start, and `init` throws if you try.
 - `encode` still blocks the thread that calls it. In a server, call it from a [worker thread](https://nodejs.org/api/worker_threads.html).
 - If you bundle your server, keep `gifski-wasm` external. The threads load their own files from the package.
@@ -161,3 +164,13 @@ export default defineConfig({
   },
 });
 ```
+
+## License
+
+[AGPL-3.0-or-later](./LICENSE). This package contains [gifski](https://github.com/ImageOptim/gifski) by Kornel Lesiński, compiled to WebAssembly, and uses the same license.
+
+The AGPL covers websites and servers as well as software you distribute. If people use your app and it includes this package, you may need to share your app's source code under the same license.
+
+If that doesn't suit your project, gifski's author offers [other licenses for gifski](https://github.com/ImageOptim/gifski#license).
+
+The source for the compiled code is in this repository and in [gifski-lite](https://github.com/jamsinclair/gifski-lite), a fork of gifski.

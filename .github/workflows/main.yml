@@ -50,3 +50,10 @@ jobs:
         run: npm run build
       - name: Integration Tests
         run: cd test && npm install && npm test
+
+      # Threads need Node.js 22 or later
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Integration Tests with threads
+        run: cd test && npm test

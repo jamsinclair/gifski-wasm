@@ -4,7 +4,7 @@
 
 ### New Features
 
-- Threads in Node.js, Deno and Bun. Call `init({ threads: 4 })` before `encode`. In our test, eight threads were over four times faster than one.
+- Threads in Node.js, Deno and Bun. Call `init({ threads: 4 })` before `encode`. This needs Node.js 22 or later. In our test, eight threads were over four times faster than one.
 - `import encode from 'gifski-wasm'` works in every runtime. It loads the right build for browsers, Node.js, Deno, Bun and Cloudflare Workers. The `/node` and `/cloudflare` imports still work.
 - `width` and `height` are optional when the frames are `ImageData`.
 - `loopCount` sets how many times the animation plays. You can pass in what `decodeAnimated` from @jsquash/gif or @jsquash/webp returns.
@@ -22,6 +22,7 @@
 
 - Uses about half the memory in Node.js on one thread, because it copies frames one at a time.
 - Removes the `wasm-feature-detect` dependency.
+- The README explains the license.
 
 ### Changes to check
 

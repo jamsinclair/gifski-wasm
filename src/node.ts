@@ -47,6 +47,16 @@ function loadThreaded(threads: number): Promise<Codec> {
   return pool.codec;
 }
 
+/** On x64, Node.js 20 never wakes the threads, so starting them would hang. */
+function checkThreadSupport(): void {
+  const { node, deno, bun } = process.versions;
+  if (deno === undefined && bun === undefined && parseInt(node, 10) < 22) {
+    throw new Error(
+      `gifski-wasm needs Node.js 22 or later to use threads, and this is ${node}. Remove the threads option to use one thread.`
+    );
+  }
+}
+
 async function startThreads(threads: number): Promise<Codec> {
   const {
     default: init,
@@ -70,6 +80,7 @@ export const { init, encode } = createEncode(
         'init() takes module or threads, not both. A custom module always runs on one thread.'
       );
     }
+    checkThreadSupport();
     return loadThreaded(threads);
   }
 );
