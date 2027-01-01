@@ -1,6 +1,6 @@
 [package]
 name = "gifski-wasm"
-version = "2.2.0"
+version = "2.3.0"
 edition = "2021"
 
 [package.metadata.wasm-pack.profile.release]
@@ -10,7 +10,7 @@ wasm-opt = ["-O", "--no-validation"]
 crate-type = ["cdylib"]
 
 [dependencies]
-gifski-lite = { git = "https://github.com/jamsinclair/gifski-lite.git", branch = "main" }
+gifski = { git = "https://github.com/jamsinclair/gifski-lite.git", branch = "main", default-features = false }
 imgref = "1.9.1"
 rgb = "0.8.31"
 wasm-bindgen = "0.2.92"
@@ -19,7 +19,7 @@ console_error_panic_hook = { version = "0.1.7", optional = true }
 
 [features]
 debug = ["console_error_panic_hook"]
-parallel = ["gifski-lite/parallel", "wasm-bindgen-rayon"]
+parallel = ["gifski/rayon-pipeline", "wasm-bindgen-rayon"]
 
 [profile.dev]
 opt-level = 0

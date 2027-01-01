@@ -8,14 +8,14 @@ async function initMT(moduleOrPath?: InitInput) {
     initThreadPool,
     encode,
   } = await import('../pkg-parallel/gifski_wasm.js');
-  await init(moduleOrPath);
+  await init(moduleOrPath && { module_or_path: moduleOrPath });
   await initThreadPool(globalThis.navigator.hardwareConcurrency);
   return { encode };
 }
 
 async function initST(moduleOrPath?: InitInput) {
   const { default: init, encode } = await import('../pkg/gifski_wasm.js');
-  await init(moduleOrPath);
+  await init(moduleOrPath && { module_or_path: moduleOrPath });
   return { encode };
 }
 
