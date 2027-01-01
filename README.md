@@ -8,7 +8,7 @@ Works in browsers, Node.js, Deno, Bun and Cloudflare Workers. You use the same i
 
 Powered by WebAssembly ⚡️.
 
-An example app that creates a gif from uploaded frames can be viewed at https://gifski-wasm.netlify.app.
+Try it with your own images at https://gifski-wasm.netlify.app.
 
 ## Installation
 
