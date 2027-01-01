@@ -2,63 +2,116 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Simple Gif Creator</title>
-    <style>
-      #frames-preview {
-        display: flex;
-        overflow-x: auto;
-        gap: 10px;
-        margin-bottom: 10px;
-      }
-
-      #frames-preview img {
-        max-width: 200px;
-        max-height: 200px;
-      }
-    </style>
+    <title>gifski-wasm: high-quality GIFs in the browser</title>
+    <meta
+      name="description"
+      content="Make high-quality animated GIFs from JavaScript. gifski-wasm is the gifski encoder compiled to WebAssembly. Try it with your own images."
+    />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="./style.css" />
   </head>
   <body>
-    <h1>Choose image frames to turn into a gif</h1>
-    <form>
-      <input id="frames" type="file" accept="image/*" multiple />
-      <label for="quality">Quality:</label>
-      <input
-        type="number"
-        id="quality"
-        name="quality"
-        min="1"
-        max="100"
-        value="60"
-      />
-      <label for="fps">FPS (Frames Per Second):</label>
-      <input type="number" id="fps" name="fps" min="1" max="60" value="24" />
-    </form>
-    <h2>Frames:</h2>
-    <div id="frames-preview">
-      <!-- Frames will be added here -->
-    </div>
-    <button id="start" type="button">Create Gif</button>
-    <h2>Generated Gif:</h2>
-    <div id="output">
-      <!-- Output GIF will be added here -->
-    </div>
-    <canvas
-      style="position: absolute; opacity: 0; pointer-events: none"
-    ></canvas>
+    <header class="site">
+      <strong>gifski-wasm</strong>
+      <nav aria-label="Project">
+        <a href="https://github.com/jamsinclair/gifski-wasm">GitHub</a>
+        <a href="https://www.npmjs.com/package/gifski-wasm">npm</a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="intro">
+        <h1>High-quality GIFs, made in your browser</h1>
+        <p>
+          gifski-wasm is the
+          <a href="https://gif.ski">gifski</a> encoder compiled to WebAssembly.
+          Give it frames and it returns a GIF with thousands of colors per
+          frame.
+        </p>
+        <button id="install" class="install" type="button">
+          <code>npm i gifski-wasm</code>
+          <span id="install-hint" aria-live="polite">Copy</span>
+        </button>
+      </section>
+
+      <section class="maker" id="maker" aria-label="Make a GIF">
+        <div class="stage">
+          <canvas id="glow" width="32" height="18" aria-hidden="true"></canvas>
+          <div class="screen">
+            <canvas id="preview" role="img" aria-label="Frame preview"></canvas>
+            <img id="output" alt="Your GIF" hidden />
+            <span class="badge" id="badge">Preview</span>
+          </div>
+        </div>
+
+        <ol class="strip" id="strip" tabindex="0" aria-label="Frames"></ol>
+
+        <form id="form">
+          <fieldset id="controls">
+            <label for="fps">
+              Frames per second <output id="fps-value" for="fps">12</output>
+              <input id="fps" type="range" min="1" max="50" value="12" />
+            </label>
+            <label for="quality">
+              Quality <output id="quality-value" for="quality">80</output>
+              <input id="quality" type="range" min="1" max="100" value="80" />
+            </label>
+            <div class="actions">
+              <button id="start" class="primary" type="submit">
+                Create GIF
+              </button>
+              <label class="button" for="frames">
+                Use your own images
+                <input id="frames" type="file" accept="image/*" multiple />
+              </label>
+            </div>
+          </fieldset>
+          <div class="result">
+            <p id="message" role="status">Loading the sample…</p>
+            <a id="download" download="gifski-wasm.gif" hidden>Download</a>
+          </div>
+        </form>
+      </section>
+
+      <section class="code">
+        <h2>The code behind it</h2>
+        <pre tabindex="0"><code>import encode from 'gifski-wasm';
+
+const gif = await encode({
+  frames, // ImageData[]
+  fps: <mark id="code-fps">12</mark>,
+  quality: <mark id="code-quality">80</mark>,
+});</code></pre>
+        <p>
+          It also works in Node.js, Deno, Bun and Cloudflare Workers.
+          <a href="https://github.com/jamsinclair/gifski-wasm#usage"
+            >Read the docs</a
+          >
+          or
+          <a
+            href="https://github.com/jamsinclair/gifski-wasm/tree/main/examples/simple-gif-creator"
+            >see the source of this page</a
+          >.
+        </p>
+      </section>
+    </main>
+
     <footer>
-      <hr />
       <p>
-        Example app using
-        <a href="https://github.com/jamsinclair/gifski-wasm">gifski-wasm</a>.
-        View the source code on
-        <a
-          href="https://github.com/jamsinclair/gifski-wasm/tree/main/examples/simple-gif-creator"
-          >GitHub</a
-        >.
+        Free software under the
+        <a href="https://github.com/jamsinclair/gifski-wasm#license"
+          >AGPL-3.0-or-later license</a
+        >. gifski is by <a href="https://kornel.ski">Kornel Lesiński</a>.
+      </p>
+      <p>
+        Sample clip from
+        <a href="https://peach.blender.org">Big Buck Bunny</a>, © Blender
+        Foundation,
+        <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>.
       </p>
     </footer>
-    <script src="main.js" type="module"></script>
+    <script src="./main.js" type="module"></script>
   </body>
 </html>
