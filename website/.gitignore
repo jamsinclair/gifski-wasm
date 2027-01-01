@@ -1,0 +1,2 @@
+# Keep the lockfile, so that Netlify installs the same versions every time
+!package-lock.json

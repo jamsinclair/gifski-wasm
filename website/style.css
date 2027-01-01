@@ -1,0 +1,449 @@
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#fff, #0e0e10);
+  --ink: light-dark(#131316, #f3f3f5);
+  --muted: light-dark(#5d5d66, #a2a2ad);
+  --line: color-mix(in oklab, var(--ink) 14%, transparent);
+  --fill: color-mix(in oklab, var(--ink) 6%, transparent);
+  --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --radius: 16px;
+}
+
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font:
+    16px/1.55 system-ui,
+    sans-serif;
+  overflow-x: clip;
+}
+
+.site,
+main,
+footer {
+  width: min(100% - 40px, 1120px);
+  margin-inline: auto;
+}
+
+a {
+  color: inherit;
+  text-decoration-color: color-mix(in oklab, currentColor 35%, transparent);
+  text-underline-offset: 0.2em;
+  transition: text-decoration-color 0.15s;
+
+  &:hover {
+    text-decoration-color: currentColor;
+  }
+}
+
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+
+code {
+  font-family: var(--mono);
+}
+
+/* Header */
+
+.site {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-block: 20px;
+
+  nav {
+    display: flex;
+    gap: 24px;
+  }
+
+  a {
+    padding-block: 10px;
+    text-decoration: none;
+    color: var(--muted);
+    transition: color 0.15s;
+
+    &:hover {
+      color: var(--ink);
+    }
+  }
+}
+
+/* The intro and code sit beside the maker on wide screens */
+
+main {
+  display: grid;
+  gap: 40px;
+  padding-block: clamp(20px, 5vw, 64px);
+
+  @media (width >= 960px) {
+    grid-template:
+      'intro maker' auto
+      'code maker' 1fr / minmax(0, 4fr) minmax(0, 6fr);
+    column-gap: 72px;
+  }
+}
+
+@media (width >= 960px) {
+  .intro {
+    grid-area: intro;
+  }
+  .maker {
+    grid-area: maker;
+  }
+  .code {
+    grid-area: code;
+  }
+}
+
+.intro {
+  h1 {
+    margin: 0 0 16px;
+    font-size: clamp(2.1rem, 1.5rem + 2.4vw, 3.1rem);
+    font-weight: 650;
+    line-height: 1.05;
+    letter-spacing: -0.028em;
+    text-wrap: balance;
+  }
+
+  p {
+    margin: 0 0 24px;
+    max-width: 46ch;
+    color: var(--muted);
+    font-size: 1.0625rem;
+    text-wrap: pretty;
+  }
+}
+
+button,
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 20px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 550;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    opacity 0.15s,
+    scale 0.15s;
+
+  &:hover {
+    background: var(--fill);
+  }
+
+  &:active {
+    scale: 0.98;
+  }
+}
+
+.primary {
+  border-color: transparent;
+  background: var(--ink);
+  color: var(--bg);
+
+  &:hover {
+    background: color-mix(in oklab, var(--ink) 85%, var(--bg));
+  }
+}
+
+.install {
+  gap: 20px;
+  font-weight: 400;
+
+  code {
+    font-size: 0.9rem;
+  }
+
+  span {
+    color: var(--muted);
+    font-size: 0.875rem;
+  }
+}
+
+/* Maker */
+
+.stage {
+  position: relative;
+}
+
+/* A blurred copy of the first frame, so the page takes its color from the clip */
+#glow {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  filter: blur(48px) saturate(1.5);
+  opacity: 0.45;
+  scale: 1.04;
+}
+
+.screen {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 9;
+  overflow: clip;
+  border-radius: var(--radius);
+  background: var(--fill);
+  view-transition-name: screen;
+
+  canvas,
+  img {
+    grid-area: 1 / 1;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+
+  /* Dropping files works anywhere on the page */
+  .dropping & {
+    outline: 2px dashed var(--ink);
+    outline-offset: 6px;
+  }
+}
+
+.badge {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  padding: 3px 11px;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.5);
+  color: #fff;
+  font-size: 0.8125rem;
+  font-weight: 550;
+  backdrop-filter: blur(10px) saturate(1.4);
+}
+
+.strip {
+  display: flex;
+  gap: 6px;
+  margin: 16px 0 20px;
+  padding: 0;
+  overflow-x: auto;
+  list-style: none;
+  scrollbar-width: none;
+  mask-image: linear-gradient(to right, #000 calc(100% - 48px), transparent);
+
+  li {
+    flex: none;
+  }
+
+  img {
+    display: block;
+    height: 44px;
+    width: auto;
+    border-radius: 6px;
+  }
+}
+
+fieldset {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: 20px 28px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  transition: opacity 0.2s;
+
+  &:disabled {
+    opacity: 0.55;
+
+    button,
+    .button {
+      pointer-events: none;
+    }
+  }
+
+  > label {
+    font-size: 0.9375rem;
+  }
+
+  output {
+    float: right;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.actions {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+
+  @media (width < 480px) {
+    > * {
+      flex: 1 1 auto;
+    }
+  }
+
+  input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+    width: 1px;
+    height: 1px;
+  }
+
+  .button:has(:focus-visible) {
+    outline: 2px solid var(--ink);
+    outline-offset: 3px;
+  }
+}
+
+input[type='range'] {
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 32px;
+  margin: 0;
+  background: linear-gradient(
+      to right,
+      var(--ink) var(--progress, 50%),
+      var(--line) 0
+    )
+    center / 100% 3px no-repeat;
+  cursor: pointer;
+
+  &::-webkit-slider-thumb {
+    appearance: none;
+    width: 20px;
+    height: 20px;
+    border: 3px solid var(--bg);
+    border-radius: 50%;
+    background: var(--ink);
+  }
+
+  &::-moz-range-thumb {
+    width: 14px;
+    height: 14px;
+    border: 3px solid var(--bg);
+    border-radius: 50%;
+    background: var(--ink);
+  }
+}
+
+.result {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  min-height: 1.55em;
+  margin-top: 18px;
+  font-variant-numeric: tabular-nums;
+
+  p {
+    margin: 0;
+    color: var(--muted);
+  }
+
+  a {
+    font-weight: 550;
+  }
+}
+
+.error #message {
+  color: light-dark(#b3261e, #ff9d94);
+}
+
+/* A band of light crosses the preview while the encoder runs */
+.encoding .screen::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    100deg,
+    transparent 30%,
+    rgb(255 255 255 / 0.35),
+    transparent 70%
+  );
+  animation: sweep 1.2s ease-in-out infinite;
+}
+
+@keyframes sweep {
+  from {
+    translate: -100%;
+  }
+  to {
+    translate: 100%;
+  }
+}
+
+/* Code */
+
+.code {
+  h2 {
+    margin: 0 0 12px;
+    font-size: 1rem;
+    font-weight: 600;
+  }
+
+  pre {
+    margin: 0 0 16px;
+    padding: 20px;
+    overflow-x: auto;
+    border-radius: var(--radius);
+    background: var(--fill);
+    font-size: 0.875rem;
+    line-height: 1.65;
+  }
+
+  mark {
+    padding: 1px 5px;
+    border-radius: 5px;
+    background: var(--line);
+    color: inherit;
+  }
+
+  p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.9375rem;
+  }
+}
+
+footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 32px;
+  padding-block: 24px 40px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.875rem;
+
+  p {
+    margin: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after,
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+    transition: none !important;
+  }
+}

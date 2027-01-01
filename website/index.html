@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>gifski-wasm: high-quality GIFs in the browser</title>
+    <meta
+      name="description"
+      content="Make high-quality animated GIFs from JavaScript. gifski-wasm is the gifski encoder compiled to WebAssembly. Try it with your own images."
+    />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="canonical" href="https://gifski-wasm.netlify.app/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="gifski-wasm" />
+    <meta property="og:url" content="https://gifski-wasm.netlify.app/" />
+    <meta
+      property="og:title"
+      content="gifski-wasm: high-quality GIFs in the browser"
+    />
+    <meta
+      property="og:description"
+      content="Make high-quality animated GIFs from JavaScript. Try it with your own images."
+    />
+    <meta
+      property="og:image"
+      content="https://gifski-wasm.netlify.app/social.jpg"
+    />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="High-quality GIFs, made in your browser. A cartoon bird dances on a branch."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "name": "gifski-wasm",
+            "url": "https://gifski-wasm.netlify.app/"
+          },
+          {
+            "@type": "SoftwareSourceCode",
+            "name": "gifski-wasm",
+            "description": "Make high-quality animated GIFs from JavaScript, with the gifski encoder compiled to WebAssembly.",
+            "url": "https://gifski-wasm.netlify.app/",
+            "codeRepository": "https://github.com/jamsinclair/gifski-wasm",
+            "sameAs": "https://www.npmjs.com/package/gifski-wasm",
+            "programmingLanguage": ["JavaScript", "TypeScript", "Rust"],
+            "runtimePlatform": [
+              "Web browser",
+              "Node.js",
+              "Deno",
+              "Bun",
+              "Cloudflare Workers"
+            ],
+            "license": "https://spdx.org/licenses/AGPL-3.0-or-later.html",
+            "isBasedOn": "https://github.com/ImageOptim/gifski",
+            "author": {
+              "@type": "Person",
+              "name": "Jamie Sinclair",
+              "url": "https://github.com/jamsinclair"
+            }
+          }
+        ]
+      }
+    </script>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <header class="site">
+      <strong>gifski-wasm</strong>
+      <nav aria-label="Project">
+        <a href="https://github.com/jamsinclair/gifski-wasm">GitHub</a>
+        <a href="https://www.npmjs.com/package/gifski-wasm">npm</a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="intro">
+        <h1>High-quality GIFs, made in your browser</h1>
+        <p>
+          gifski-wasm is the
+          <a href="https://gif.ski">gifski</a> encoder compiled to WebAssembly.
+          Give it frames and it returns a GIF with thousands of colors per
+          frame.
+        </p>
+        <button id="install" class="install" type="button">
+          <code>npm i gifski-wasm</code>
+          <span id="install-hint" aria-live="polite">Copy</span>
+        </button>
+      </section>
+
+      <section class="maker" id="maker" aria-label="Make a GIF">
+        <div class="stage">
+          <canvas id="glow" width="32" height="18" aria-hidden="true"></canvas>
+          <div class="screen">
+            <canvas id="preview" role="img" aria-label="Frame preview"></canvas>
+            <img id="output" alt="Your GIF" hidden />
+            <span class="badge" id="badge">Preview</span>
+          </div>
+        </div>
+
+        <ol class="strip" id="strip" tabindex="0" aria-label="Frames"></ol>
+
+        <form id="form">
+          <fieldset id="controls">
+            <label for="fps">
+              Frames per second <output id="fps-value" for="fps">12</output>
+              <input id="fps" type="range" min="1" max="50" value="12" />
+            </label>
+            <label for="quality">
+              Quality <output id="quality-value" for="quality">80</output>
+              <input id="quality" type="range" min="1" max="100" value="80" />
+            </label>
+            <div class="actions">
+              <button id="start" class="primary" type="submit">
+                Create GIF
+              </button>
+              <label class="button" for="frames">
+                Use your own images
+                <input id="frames" type="file" accept="image/*" multiple />
+              </label>
+            </div>
+          </fieldset>
+          <div class="result">
+            <p id="message" role="status">Loading the sample…</p>
+            <a id="download" download="gifski-wasm.gif" hidden>Download</a>
+          </div>
+        </form>
+      </section>
+
+      <section class="code">
+        <h2>The code behind it</h2>
+        <pre tabindex="0"><code>import encode from 'gifski-wasm';
+
+const gif = await encode({
+  frames, // ImageData[]
+  fps: <mark id="code-fps">12</mark>,
+  quality: <mark id="code-quality">80</mark>,
+});</code></pre>
+        <p>
+          It also works in Node.js, Deno, Bun and Cloudflare Workers.
+          <a href="https://github.com/jamsinclair/gifski-wasm#usage"
+            >Read the docs</a
+          >
+          or
+          <a href="https://github.com/jamsinclair/gifski-wasm/tree/main/website"
+            >see the source of this page</a
+          >.
+        </p>
+      </section>
+    </main>
+
+    <footer>
+      <p>
+        Free software under the
+        <a href="https://github.com/jamsinclair/gifski-wasm#license"
+          >AGPL-3.0-or-later license</a
+        >. gifski is by <a href="https://kornel.ski">Kornel Lesiński</a>.
+      </p>
+      <p>
+        Sample clip from
+        <a href="https://peach.blender.org">Big Buck Bunny</a>, © Blender
+        Foundation,
+        <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>.
+      </p>
+    </footer>
+    <script src="./main.js" type="module"></script>
+  </body>
+</html>

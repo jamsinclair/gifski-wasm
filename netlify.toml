@@ -1,0 +1,8 @@
+# Builds https://gifski-wasm.netlify.app. The headers are in website/public/_headers
+[build]
+  base = "website"
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "24"
