@@ -1,59 +1,35 @@
-on:
-  push:
-    branches:
-      - main
-  pull_request:
-    branches:
-      - main
-
 name: CI
 
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
 jobs:
-  build_and_test:
-    name: Build & Test
+  test:
+    name: Node.js ${{ matrix.node }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # Threads need Node.js 22 or later, and 20 checks the error for older versions
+        node: [20, 24]
     steps:
-      - uses: actions/checkout@v4
-      - name: Rust Cache
-        uses: actions/cache@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            target
-          key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
-      - name: Node Cache
-        uses: actions/cache@v4
+          node-version: ${{ matrix.node }}
+      - uses: taiki-e/install-action@v2
         with:
-          path: ~/node_modules
-          key: ${{ runner.os }}-npm-${{ hashFiles('**/package.json') }}
-      - uses: actions-rs/toolchain@v1
-        with:
-          toolchain: stable
-
-      - name: Rust Unit Tests
-        run: cargo test --verbose
-
-      - name: Install Wasm Pack
-        uses: jetli/wasm-pack-action@v0.4.0
-        with:
-          version: 'latest'
-      - name: Build with wasm-pack
-        run: ./build.sh
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-      - name: Install
-        run: npm install
+          tool: wasm-pack
+      # rustup installs the version in the rust-toolchain file
+      - name: Rust tests
+        run: cargo test
       - name: Build
-        run: npm run build
-      - name: Integration Tests
-        run: cd test && npm install && npm test
-
-      # Threads need Node.js 22 or later
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '24'
-      - name: Integration Tests with threads
-        run: cd test && npm test
+        run: ./build.sh && npm install && npm run build
+      - name: Node.js tests
+        run: npm install && npm test
+        working-directory: test
