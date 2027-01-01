@@ -1,13 +1,31 @@
 /* tslint:disable */
 /* eslint-disable */
 
-export function encode(frames: Uint8Array | number[], num_of_frames: number, width: number, height: number, fps?: number | null, frame_durations?: Uint32Array | number[] | null, quality?: number | null, repeat?: number | null, resize_width?: number | null, resize_height?: number | null): Uint8Array;
+/**
+ * Encodes one animation. The JS code checks the input and turns durations into timestamps.
+ */
+export class GifEncoder {
+    free(): void;
+    [Symbol.dispose](): void;
+    /**
+     * `timestamp` is in seconds. If the first one isn't 0, gifski uses it as the duration of the last frame.
+     */
+    add_frame(rgba: Uint8Array | number[], timestamp: number): void;
+    finish(): Uint8Array;
+    /**
+     * `repeat` is the number of repeats after the first play. Leave it out to loop forever.
+     */
+    constructor(width: number, height: number, quality: number, repeat?: number | null, resize_width?: number | null, resize_height?: number | null);
+}
 
 export type InitInput = RequestInfo | URL | Response | BufferSource | WebAssembly.Module;
 
 export interface InitOutput {
     readonly memory: WebAssembly.Memory;
-    readonly encode: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number) => [number, number];
+    readonly __wbg_gifencoder_free: (a: number, b: number) => void;
+    readonly gifencoder_add_frame: (a: number, b: number, c: number, d: number) => [number, number];
+    readonly gifencoder_finish: (a: number) => [number, number, number, number];
+    readonly gifencoder_new: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number];
     readonly gifski_add_fixed_color: (a: number, b: number, c: number, d: number) => number;
     readonly gifski_add_frame_argb: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => number;
     readonly gifski_add_frame_rgb: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => number;
@@ -25,6 +43,7 @@ export interface InitOutput {
     readonly __wbindgen_externrefs: WebAssembly.Table;
     readonly __wbindgen_malloc: (a: number, b: number) => number;
     readonly __wbindgen_free: (a: number, b: number, c: number) => void;
+    readonly __externref_table_dealloc: (a: number) => void;
     readonly __wbindgen_start: () => void;
 }
 
