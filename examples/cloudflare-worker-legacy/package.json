@@ -6,7 +6,7 @@
     "start": "wrangler dev src/index.js"
   },
   "dependencies": {
-    "gifksi-wasm": "file:../../"
+    "gifski-wasm": "file:../../"
   },
   "devDependencies": {
     "wrangler": "^3.107.3"

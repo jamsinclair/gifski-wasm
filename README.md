@@ -1,6 +1,8 @@
 # gifski-wasm
 
-Brings [gifski](https://github.com/ImageOptim/gifski) to the web.
+Make high-quality animated GIFs from JavaScript with [gifski](https://github.com/ImageOptim/gifski).
+
+Works in browsers, Node.js, Deno, Bun and Cloudflare Workers. You use the same import in all of them, with no setup.
 
 > gifski converts video frames to GIF animations using pngquant's fancy features for efficient cross-frame palettes and temporal dithering. It produces animated GIFs that use thousands of colors per frame.
 
@@ -15,136 +17,151 @@ npm i -S gifski-wasm
 # Or your favourite package manager alternative
 ```
 
+**License:** AGPL-3.0-or-later, the same as gifski. [Check what that means for your project](#license) before you use it.
+
 ## Usage
 
-Note: You will need to either manually include the wasm files from the module directory or use a bundler like WebPack, Rollup or Vite to include them in your app/server.
-
-### encode(options): Promise<ArrayBuffer>
-
-Encodes and animates the frames and resolves to a Uint8Array of the gif output.
-
-Either `fps` or `frameDurations` must be provided.
-
-- If `fps` is provided, all frames will be equally spaced in time according to the frames per second.
-- If `frameDurations` is provided, it must be an array of the same length as the frames array. Each value in the array will be the duration of the corresponding frame in milliseconds.
-
-#### options
-
-```typescript
-{
-  frames: Array<Uint8Array | ImageData>; // An array of Image data or RBGA data to encode
-  width: number; // The width of the frames
-  height: number; // The height of the frames
-  fps?: number; // The frames per second of the gif
-  frameDurations?: number[]; // An array of frame durations in milliseconds
-  quality?: number; // The quality of the gif, 1-100. Default 80
-  repeat?: number;
-  resizeWidth?: number;
-  resizeHeight?: number;
-}
-```
-
-#### Example
+Import `encode` and call it. The Wasm loads on first use.
 
 ```js
 import encode from 'gifski-wasm';
 
-const frames = [];
-const canvas = document.createElement('canvas');
+const canvas = document.querySelector('canvas');
 const ctx = canvas.getContext('2d');
+const frames = [];
 
-function getImageData(url) {
-  return new Promise((resolve) => {
-    const img = new Image();
-    img.src = url;
-    img.onload = () => {
-      canvas.width = img.width;
-      canvas.height = img.height;
-      context.drawImage(img, 0, 0);
-      resolve(ctx.getImageData(0, 0, img.width, img.height));
-    };
+for (let x = 0; x < canvas.width; x += 10) {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.fillRect(x, 20, 40, 40);
+  frames.push({
+    imageData: ctx.getImageData(0, 0, canvas.width, canvas.height),
+    duration: 50,
   });
 }
 
-for (let i = 0; i < 24; i++) {
-  frames.push(await getImageData(`/image-${i}.png`));
-}
+const gif = await encode({ frames });
+```
 
-// @note, you'll need to make sure your frames are the same height and width
-const frameWidth = frames[0].width;
-const frameHeight = frames[0].height;
-const gif = await encode({
-  frames,
-  fps: 12,
-  width: frameWidth,
-  height: frameHeight,
+### Where it runs
+
+| Runtime            | Threads                                                                    |
+| ------------------ | -------------------------------------------------------------------------- |
+| Browsers           | On by default in a Web Worker, if your page [sends two headers](#browsers) |
+| Node.js 20+        | Call [`init({ threads: 4 })`](#nodejs-deno-and-bun). Needs Node.js 22+     |
+| Deno and Bun       | Call [`init({ threads: 4 })`](#nodejs-deno-and-bun)                        |
+| Cloudflare Workers | One thread only. [See the example](/examples/cloudflare-worker-esm-format) |
+
+### encode(options): Promise&lt;Uint8Array&gt;
+
+Encodes frames as an animated GIF. All the frames must be the same size.
+
+Give the timing in one of these ways:
+
+```js
+// A duration for each frame, in milliseconds
+await encode({
+  frames: [
+    { imageData, duration: 100 },
+    { imageData: next, duration: 250 },
+  ],
 });
+
+// The same duration for every frame
+await encode({ frames: [imageData, next], fps: 12 });
+
+// Durations in their own list
+await encode({ frames: [imageData, next], frameDurations: [100, 250] });
 ```
 
-## Faster Encoding with Web Workers
+#### options
 
-By default, the encode function will use a single thread to encode the GIF, this is very slow. If you want to speed this up you can enable multithreading with the following.
+- `frames`: at least one frame. Each is an `ImageData`, an object with `data`, `width` and `height`, or a `Uint8Array` or `Uint8ClampedArray` of RGBA pixels.
+- `width`, `height`: the size of the frames. You only need these if the frames are raw pixels.
+- `fps`: frames per second.
+- `frameDurations`: the duration of each frame, in milliseconds.
+- `quality`: from `1` to `100`. Defaults to `80`.
+- `loopCount`: how many times to play the animation. Defaults to `0`, which means forever.
+- `resizeWidth`, `resizeHeight`: the size of the GIF. Set one to keep the proportions. gifski can only make frames smaller.
+- `repeat`: the older form of `loopCount`. It counts the plays after the first, and `-1` means forever.
 
-1. Import the encode method from `gifski-wasm/multi-thread`
-1. Move your calls to `encode` into a [WebWorker](https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API/Using_web_workers).
-1. Configure your web server to use the following headers (this is [a security requirement](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/SharedArrayBuffer#security_requirements))
-   - `Cross-Origin-Opener-Policy: same-origin`
-   - `Cross-Origin-Embedder-Policy: require-corp`
+gifski makes large animations smaller unless you set a size. A 1280x720 animation becomes 640x360. To keep the full size, set `resizeWidth` to the width of your frames.
 
-This will still only take effect in browsers that support multithreading. If the browser does not support it, it will fallback to single threaded mode.
+Browsers slow down very short frames, so the shortest duration is 20ms. GIF stores durations in steps of 10ms. The encoder spreads the rounding over the frames, so the total time stays right.
 
-[See the example project for a full example](/examples/simple-gif-creator/).
+If an option is wrong, `encode` rejects with a `TypeError` that says what to change.
 
-## Other Runtimes
+#### With jSquash
 
-### Cloudflare Workers
-
-It's now easy to get started with ESM Cloudflare Workers, you can use the provided `cloudflare` module. See the [Cloudflare Worker Example](/examples/cloudflare-worker-esm-format) for more information.
+You can pass in what `decodeAnimated` from [@jsquash/gif](https://github.com/jamsinclair/jSquash/tree/main/packages/gif) or [@jsquash/webp](https://github.com/jamsinclair/jSquash/tree/main/packages/webp) returns:
 
 ```js
-import encode from 'gifski-wasm/cloudflare';
+import { decodeAnimated } from '@jsquash/webp';
+import encode from 'gifski-wasm';
 
-const frames = [
-  [255, 0, 0, 255],
-  [0, 255, 0, 255],
-  [0, 0, 255, 255],
-];
-
-const gif = await encode({ frames, width: 1, height: 1, fps: 1 });
+const animation = await decodeAnimated(webpBuffer);
+const gif = await encode({ ...animation, quality: 90 });
 ```
 
-### Node.js
+## Use threads
 
-If possible, running the native `gifski` via a child process is recommended. However, if you need to run gifski in a Node.js environment, you can use the provided `node` module. It will run single-threaded, i.e. it won't be overly fast compared to the native `gifski` tool.
+In our test, eight threads encoded an animation over four times faster than one.
 
-```js
-import encode from 'gifski-wasm/node';
+### Node.js, Deno and Bun
 
-const frames = [
-  [255, 0, 0, 255],
-  [0, 255, 0, 255],
-  [0, 0, 255, 255],
-];
-
-const gif = await encode({ frames, width: 1, height: 1, fps: 1 });
-```
-
-## Manual WASM initialisation (not recommended)
-
-In most situations there is no need to manually initialise the provided WebAssembly modules.
-The generated glue code takes care of this and supports most web bundlers. We also provide special cloudflare and node.js modules that handle this for you.
-
-The only known exception is legacy service worker based Cloudflare Workers. See our [Legacy Cloudflare Worker Example](/examples/cloudflare-worker-legacy/README.md) on how to manually initialise the wasm module.
-
-The module exports an `init` function that can be used to manually load the wasm module.
+These use one thread unless you ask for more:
 
 ```js
 import encode, { init } from 'gifski-wasm';
 
-// The `WASM_MODULE` variable will need to be sourced by yourself and passed as an ArrayBuffer.
-await init(WASM_MODULE);
-const gif = await encode(/* Make a gif */);
+await init({ threads: 4 });
+const gif = await encode({ frames, width: 640, height: 360, fps: 12 });
 ```
+
+- Threads need Node.js 22 or later.
+- Call `init` once, before `encode`. You can't change the number of threads after they start, and `init` throws if you try.
+- `encode` still blocks the thread that calls it. In a server, call it from a [worker thread](https://nodejs.org/api/worker_threads.html).
+- If you bundle your server, keep `gifski-wasm` external. The threads load their own files from the package.
+
+If you can run the native [gifski](https://github.com/ImageOptim/gifski) command instead, it's faster.
+
+### Browsers
+
+`encode` uses threads by itself when it can. To turn them on:
+
+1. Move your calls to `encode` into a [Web Worker](https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API/Using_web_workers).
+1. Send these headers with your page ([browsers require them](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/SharedArrayBuffer#security_requirements)):
+   - `Cross-Origin-Opener-Policy: same-origin`
+   - `Cross-Origin-Embedder-Policy: require-corp`
+
+It starts a thread for each CPU core. To use fewer, call `init({ threads: 4 })` before `encode`. If the browser can't start threads, `encode` uses one.
+
+You no longer need to import from `gifski-wasm/multi-thread`, but it still works.
+
+[See the example project](/examples/simple-gif-creator/).
+
+### Cloudflare Workers
+
+Workers can't start threads, so `encode` always uses one there. [See the example Worker](/examples/cloudflare-worker-esm-format).
+
+## Load the Wasm yourself
+
+You don't need this in most projects. Call `init` to choose the Wasm file, for example in a bundled server:
+
+```js
+import encode, { init } from 'gifski-wasm';
+
+// Compiled from gifski-wasm/pkg/gifski_wasm_bg.wasm
+await init({ module: gifskiModule });
+const gif = await encode({ frames, fps: 12 });
+```
+
+`module` can be a compiled `WebAssembly.Module`, bytes, a URL or a `Response`. It runs on one thread. To use threads in a browser, pass the file from `pkg-parallel` and set `threads` too: `init({ module, threads: 4 })`.
+
+The older form, `init(module)`, still works. The [legacy Cloudflare Worker example](/examples/cloudflare-worker-legacy/README.md) uses it.
+
+## Browser support
+
+Runs in Chrome 96+, Firefox 79+ and Safari 15+.
 
 ## Known Issues
 
@@ -163,3 +180,13 @@ export default defineConfig({
   },
 });
 ```
+
+## License
+
+[AGPL-3.0-or-later](./LICENSE). This package contains [gifski](https://github.com/ImageOptim/gifski) by Kornel Lesiński, compiled to WebAssembly, and uses the same license.
+
+The AGPL covers websites and servers as well as software you distribute. If people use your app and it includes this package, you may need to share your app's source code under the same license.
+
+If that doesn't suit your project, gifski's author offers [other licenses for gifski](https://github.com/ImageOptim/gifski#license).
+
+The source for the compiled code is in this repository and in [gifski-lite](https://github.com/jamsinclair/gifski-lite), a fork of gifski.

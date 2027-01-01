@@ -4,107 +4,91 @@ mod tests;
 #[cfg(feature = "parallel")]
 pub use wasm_bindgen_rayon::init_thread_pool;
 
-#[cfg(feature = "debug")]
-extern crate console_error_panic_hook;
+use gifski::{progress::NoProgress, Collector, Error, Repeat, Settings, Writer};
+use imgref::ImgVec;
+use rgb::FromSlice;
 use wasm_bindgen::prelude::*;
 
-use gifski::*;
-use imgref::*;
-use rgb::*;
-use std::io::Cursor;
+/// Encodes one animation. The JS code checks the input and turns durations into timestamps.
+#[wasm_bindgen]
+pub struct GifEncoder {
+    pipeline: Option<(Collector, Writer)>,
+    width: usize,
+    height: usize,
+    frame_count: usize,
+}
 
 #[wasm_bindgen]
-pub fn encode(
-    frames: &[u8],
-    num_of_frames: usize,
-    width: u32,
-    height: u32,
-    fps: Option<u8>,
-    frame_durations: Option<Vec<u32>>,
-    quality: Option<u8>,
-    repeat: Option<i32>,
-    resize_width: Option<u32>,
-    resize_height: Option<u32>,
-) -> Vec<u8> {
-    #[cfg(feature = "debug")]
-    console_error_panic_hook::set_once();
+impl GifEncoder {
+    /// `repeat` is the number of repeats after the first play. Leave it out to loop forever.
+    #[wasm_bindgen(constructor)]
+    pub fn new(
+        width: u32,
+        height: u32,
+        quality: u8,
+        repeat: Option<u16>,
+        resize_width: Option<u32>,
+        resize_height: Option<u32>,
+    ) -> Result<GifEncoder, JsError> {
+        #[cfg(feature = "debug")]
+        console_error_panic_hook::set_once();
 
-    let mut buffer = Cursor::new(Vec::new());
-    let _repeat = repeat.unwrap_or(-1);
-
-    let settings = Settings {
-        width: resize_width,
-        height: resize_height,
-        quality: quality.unwrap_or(80),
-        fast: false, // TODO: Do we want to expose this? Does it have much of an impact?
-        repeat: if _repeat >= 0 {
-            Repeat::Finite(_repeat as u16)
-        } else {
-            Repeat::Infinite
-        },
-    };
-
-    if num_of_frames == 1 {
-        panic!("Only a single image file was given as an input. This is not enough to make an animation.");
+        let settings = Settings {
+            width: resize_width,
+            height: resize_height,
+            quality,
+            fast: false,
+            repeat: repeat.map_or(Repeat::Infinite, Repeat::Finite),
+        };
+        Self::create(width, height, settings).map_err(js_error)
     }
 
-    if fps.is_none() && frame_durations.is_none() {
-        panic!("Either FPS or Frame Durations must be provided.");
+    /// `timestamp` is in seconds. If the first one isn't 0, gifski uses it as the duration of the last frame.
+    pub fn add_frame(&mut self, rgba: &[u8], timestamp: f64) -> Result<(), JsError> {
+        self.add(rgba, timestamp).map_err(js_error)
     }
 
-    if fps.is_some() && frame_durations.is_some() {
-        panic!("FPS and Frame Durations cannot be provided at the same time.");
+    pub fn finish(&mut self) -> Result<Vec<u8>, JsError> {
+        self.encode().map_err(js_error)
+    }
+}
+
+impl GifEncoder {
+    fn create(width: u32, height: u32, settings: Settings) -> Result<Self, Error> {
+        Ok(Self {
+            pipeline: Some(gifski::new(settings)?),
+            width: width as usize,
+            height: height as usize,
+            frame_count: 0,
+        })
     }
 
-    let frame_timings: Vec<f64> = match frame_durations {
-        Some(durations) => {
-            if durations.len() != num_of_frames {
-                panic!(
-                    "The number of frame durations provided does not match the number of frames."
-                );
-            }
-            let mut timings = Vec::new();
-            let mut total_duration = 0.0;
-            for i in 0..num_of_frames {
-                if i == 0 {
-                    let duration = durations[num_of_frames - 1] as f64 / 1000.0;
-                    total_duration += duration
-                } else {
-                    total_duration += durations[i - 1] as f64 / 1000.0;
-                }
-                timings.push(total_duration)
-            }
-            timings
+    fn add(&mut self, rgba: &[u8], timestamp: f64) -> Result<(), Error> {
+        if rgba.len() != self.width * self.height * 4 {
+            return Err(Error::WrongSize(format!(
+                "Frame {} has {} bytes instead of {}",
+                self.frame_count,
+                rgba.len(),
+                self.width * self.height * 4
+            )));
         }
-        None => {
-            let fps = fps.unwrap();
-            let frame_duration = 1.0 / fps as f64;
-            (0..num_of_frames)
-                .map(|i| (i + 1) as f64 * frame_duration)
-                .collect()
-        }
-    };
-
-    let frame_size = width * height * 4;
-    if num_of_frames != frames.len() / frame_size as usize {
-        panic!("Expected total of frames do not match the number of frames provided. Are all frames the same height and width?");
+        let (collector, _) = self.pipeline.as_ref().ok_or(Error::Aborted)?;
+        let image = ImgVec::new(rgba.as_rgba().to_vec(), self.width, self.height);
+        collector.add_frame_rgba(self.frame_count, image, timestamp)?;
+        self.frame_count += 1;
+        Ok(())
     }
 
-    let (collector, writer) = gifski::new(settings).unwrap_throw();
-
-    for (index, frame) in frames.chunks_exact(frame_size as usize).enumerate() {
-        let image = ImgVec::new(frame.as_rgba().into(), width as usize, height as usize);
-        collector
-            .add_frame_rgba(index, image, frame_timings[index])
-            .unwrap_throw();
+    fn encode(&mut self) -> Result<Vec<u8>, Error> {
+        let (collector, writer) = self.pipeline.take().ok_or(Error::Aborted)?;
+        // Tells the writer that there are no more frames
+        drop(collector);
+        let mut gif = Vec::new();
+        writer.write(&mut gif, &mut NoProgress {})?;
+        Ok(gif)
     }
+}
 
-    drop(collector);
-
-    match writer.write(&mut buffer, &mut progress::NoProgress {}) {
-        Ok(_) => (),
-        Err(error) => panic!("Problem writing the gif: {:?}", error),
-    }
-
-    return buffer.into_inner();
+fn js_error(error: Error) -> JsError {
+    JsError::new(&error.to_string())
 }

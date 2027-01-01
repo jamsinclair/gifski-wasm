@@ -1,145 +1,74 @@
-import type { InitInput } from '../pkg/gifski_wasm.js';
-import initGifskiModule, {
-  encode as gifskiEncode,
+// Import both builds here and not with import(), which splits the code. Vite 5 to 7
+// can't build that in a worker by default. Each build only fetches its Wasm when it loads.
+import initSingle, {
+  GifEncoder as SingleGifEncoder,
 } from '../pkg/gifski_wasm.js';
+import initThreaded, {
+  GifEncoder as ThreadedGifEncoder,
+  initThreadPool,
+} from '../pkg-parallel/gifski_wasm.js';
+import { createEncode, type Codec, type InitInput } from './codec.js';
+import { threads as hasThreads } from './features.js';
+import { setCreateWorker } from './threads.js';
 
-let gifskiModule: ReturnType<typeof initGifskiModule>;
+export type { InitInput, InitOptions } from './codec.js';
+export type { AnimatedFrame, EncodeOptions, ImageLike } from './options.js';
 
-export async function init(moduleOrPath?: InitInput) {
-  if (!gifskiModule) {
-    gifskiModule = initGifskiModule(
-      moduleOrPath && { module_or_path: moduleOrPath }
-    );
-  }
-
-  return gifskiModule;
-}
-
-function framesToBuffer(frames: Array<Uint8Array | ImageData>): Uint8Array {
-  // Pre-calculate the total length of all frames and instantiate a buffer of that size
-  // Faster than dynamically re-creating the buffer each time (previous approach)
-  const totalLength = frames.reduce((acc, frame) => {
-    const _frame = ('data' in frame ? frame.data : frame) as Uint8Array;
-    return acc + _frame.length;
-  }, 0);
-  const framesBuffer = new Uint8Array(totalLength);
-
-  let offset = 0;
-  frames.forEach((frame) => {
-    const _frame = ('data' in frame ? frame.data : frame) as Uint8Array;
-    framesBuffer.set(_frame, offset);
-    offset += _frame.length;
-  });
-
-  return framesBuffer;
-}
-
-type Frames = Array<Uint8Array | ImageData>;
-
-type BaseEncodeOptions = {
-  frames:
-    | Frames
-    | Array<{ imageData: Uint8Array | ImageData; duration: number }>;
-  width: number;
-  height: number;
-  quality?: number;
-  repeat?: number;
-  resizeWidth?: number;
-  resizeHeight?: number;
-};
-
-export type EncodeOptions =
-  | (BaseEncodeOptions & {
-      fps: number;
-      frameDurations?: never;
+// Keep the URL inside new Worker(). Bundlers look for that pattern.
+setCreateWorker(
+  () =>
+    new Worker(new URL('./thread-worker.js', import.meta.url), {
+      type: 'module',
     })
-  | (BaseEncodeOptions & {
-      fps?: never;
-      frameDurations: Array<number> | Uint32Array;
-    });
+);
 
-export async function _internal_encode(
-  wasmEncodeFn: typeof gifskiEncode,
-  {
-    frames,
-    width,
-    height,
-    fps,
-    frameDurations,
-    quality,
-    repeat,
-    resizeWidth,
-    resizeHeight,
-  }: EncodeOptions
-): Promise<Uint8Array> {
-  if (frames.length === 1) {
-    throw new Error(
-      'At least 2 frames are required to encode a GIF with gifski'
-    );
-  }
-
-  if ('duration' in frames[0] && frameDurations) {
-    throw new Error(
-      'frameDurations cannot be provided when frames have durations'
-    );
-  }
-
-  if ('duration' in frames[0] && 'imageData' in frames[0]) {
-    frameDurations = frames.map((frame) => {
-      if ('duration' in frame) {
-        return frame.duration;
-      }
-      throw new Error('All frames must have a duration');
-    });
-    frames = frames.map((frame) => {
-      if ('imageData' in frame) {
-        return frame.imageData;
-      }
-      throw new Error('All frames must have an imageData');
-    });
-  }
-
-  if (!fps && !frameDurations) {
-    throw new Error('Either fps or frameDurations must be provided');
-  }
-
-  if (fps && frameDurations) {
-    throw new Error(
-      'fps and frameDurations cannot be provided at the same time'
-    );
-  }
-
-  if (frameDurations && frameDurations.length !== frames.length) {
-    throw new Error(
-      'The number of frame durations must match the number of frames'
-    );
-  }
-
-  const numOfFrames = frames.length;
-  const framesBuffer = framesToBuffer(frames as Frames);
-  const _frameDurations = frameDurations
-    ? new Uint32Array(frameDurations)
-    : undefined;
-  const buffer = await wasmEncodeFn(
-    framesBuffer,
-    numOfFrames,
-    width,
-    height,
-    fps,
-    _frameDurations,
-    quality,
-    repeat,
-    resizeWidth,
-    resizeHeight
+async function loadSingle(module?: InitInput): Promise<Codec> {
+  await initSingle(
+    module === undefined ? undefined : { module_or_path: module }
   );
-  if (!buffer) throw new Error('Encoding error.');
-
-  return buffer;
+  return { GifEncoder: SingleGifEncoder };
 }
 
-export async function encode(options: EncodeOptions): Promise<Uint8Array> {
-  await init();
-  return _internal_encode(gifskiEncode, options);
+let threaded: Promise<Codec> | undefined;
+
+// Shared so that a second init() reuses the thread pool instead of starting another
+function loadThreaded(threads: number, module?: InitInput): Promise<Codec> {
+  if (!threaded) {
+    threaded = (async () => {
+      await initThreaded(
+        module === undefined ? undefined : { module_or_path: module }
+      );
+      await initThreadPool(threads);
+      return { GifEncoder: ThreadedGifEncoder };
+    })();
+    threaded.catch(() => {
+      threaded = undefined;
+    });
+  }
+  return threaded;
 }
+
+/** The encoder blocks while it waits for its threads, which browsers only allow in a worker. */
+function canUseThreads(): boolean {
+  const isWorker =
+    typeof self !== 'undefined' &&
+    typeof WorkerGlobalScope !== 'undefined' &&
+    self instanceof WorkerGlobalScope;
+  // Safari before 16.4 can't start a worker from inside a worker
+  return isWorker && typeof Worker !== 'undefined' && hasThreads();
+}
+
+export const { init, encode } = createEncode(({ module, threads }) => {
+  // A module runs on one thread unless the caller also asks for threads
+  const count =
+    threads ??
+    (module === undefined ? globalThis.navigator?.hardwareConcurrency : 1) ??
+    1;
+  if (count > 1 && canUseThreads()) {
+    // Some bundlers copy the worker file without the file it imports
+    return loadThreaded(count, module).catch(() => loadSingle());
+  }
+  return loadSingle(module);
+});
 
 export default encode;

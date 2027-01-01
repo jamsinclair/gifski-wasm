@@ -1,41 +1,57 @@
 {
   "name": "gifski-wasm",
-  "version": "2.3.0",
-  "description": "Encode GIF images to the max possible quality with JS!",
+  "version": "2.4.0",
+  "description": "Encode animated GIFs at the best possible quality, in browsers, Node.js, Deno, Bun and Cloudflare Workers.",
   "keywords": [
     "gif",
     "image",
     "encoder",
     "wasm",
     "webassembly",
-    "optimise"
+    "optimise",
+    "gifski",
+    "animation",
+    "browser",
+    "nodejs",
+    "deno",
+    "bun",
+    "cloudflare-workers"
   ],
   "exports": {
-    ".": "./dist/encode.js",
-    "./multi-thread": "./dist/encode-multi-thread.js",
-    "./cloudflare": "./dist/cloudflare.js",
-    "./node": "./dist/node.js"
+    ".": {
+      "types": "./dist/encode.d.ts",
+      "workerd": "./dist/cloudflare.js",
+      "node": "./dist/node.js",
+      "default": "./dist/encode.js"
+    },
+    "./multi-thread": {
+      "types": "./dist/encode-multi-thread.d.ts",
+      "workerd": "./dist/cloudflare.js",
+      "node": "./dist/node.js",
+      "default": "./dist/encode-multi-thread.js"
+    },
+    "./cloudflare": {
+      "types": "./dist/cloudflare.d.ts",
+      "default": "./dist/cloudflare.js"
+    },
+    "./node": {
+      "types": "./dist/node.d.ts",
+      "default": "./dist/node.js"
+    },
+    "./pkg/*": "./pkg/*",
+    "./pkg-parallel/*": "./pkg-parallel/*",
+    "./package.json": "./package.json"
   },
   "files": [
     "CHANGELOG.md",
-    "dist/cloudflare.js",
-    "dist/cloudflare.d.ts",
-    "dist/encode.js",
-    "dist/encode.d.ts",
-    "dist/encode-multi-thread.js",
-    "dist/encode-multi-thread.d.ts",
-    "dist/node.js",
-    "dist/node.d.ts",
-    "pkg/gifski_wasm_bg.wasm",
-    "pkg/gifski_wasm_bg.wasm.d.ts",
-    "pkg/gifski_wasm.d.ts",
-    "pkg/gifski_wasm.js",
-    "pkg-parallel/gifski_wasm_bg.wasm",
-    "pkg-parallel/gifski_wasm_bg.wasm.d.ts",
-    "pkg-parallel/gifski_wasm.d.ts",
-    "pkg-parallel/gifski_wasm.js",
-    "pkg-parallel/snippets",
-    "pkg-parallel/package.json"
+    "dist/*.js",
+    "dist/*.d.ts",
+    "pkg/*.js",
+    "pkg/*.ts",
+    "pkg/*.wasm",
+    "pkg-parallel/*.js",
+    "pkg-parallel/*.ts",
+    "pkg-parallel/*.wasm"
   ],
   "repository": {
     "type": "git",
@@ -48,12 +64,13 @@
     "build": "npm run clean && tsc && rm -f pkg/.gitignore pkg-parallel/.gitignore",
     "format": "prettier --write ."
   },
-  "dependencies": {
-    "wasm-feature-detect": "1.6.1"
-  },
   "devDependencies": {
+    "@types/node": "^20.17.0",
     "prettier": "^3.4.2",
     "typescript": "^5.5.2"
   },
-  "type": "module"
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  }
 }

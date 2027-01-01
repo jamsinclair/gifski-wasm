@@ -1,120 +1,63 @@
-#[cfg(test)]
-mod tests {
-    use crate::encode;
+use crate::GifEncoder;
+use gifski::{Error, Repeat, Settings};
 
-    fn create_test_frame(width: u32, height: u32, color: u8) -> Vec<u8> {
-        let size = (width * height * 4) as usize;
-        let mut frame = Vec::with_capacity(size);
-        for _ in 0..size / 4 {
-            frame.extend_from_slice(&[color, color, color, 255]);
-        }
-        frame
+fn encoder(width: u32, height: u32, repeat: Repeat) -> GifEncoder {
+    let settings = Settings {
+        quality: 80,
+        repeat,
+        ..Settings::default()
+    };
+    GifEncoder::create(width, height, settings).unwrap()
+}
+
+fn frame(width: usize, height: usize, color: u8) -> Vec<u8> {
+    [color, color, color, 255].repeat(width * height)
+}
+
+#[test]
+fn encodes_frames() {
+    let mut encoder = encoder(2, 2, Repeat::Infinite);
+    encoder.add(&frame(2, 2, 0), 0.1).unwrap();
+    encoder.add(&frame(2, 2, 255), 0.2).unwrap();
+    let gif = encoder.encode().unwrap();
+    assert_eq!(&gif[0..6], b"GIF89a");
+}
+
+#[test]
+fn encodes_more_frames_than_the_native_queue_holds() {
+    let mut encoder = encoder(2, 2, Repeat::Infinite);
+    for n in 0..30 {
+        encoder
+            .add(&frame(2, 2, n * 8), f64::from(n + 1) / 10.)
+            .unwrap();
     }
+    assert!(encoder.encode().is_ok());
+}
 
-    #[test]
-    fn test_basic_encoding() {
-        let width = 2;
-        let height = 2;
-        let mut frames = Vec::new();
+#[test]
+fn encodes_one_frame() {
+    let mut encoder = encoder(2, 2, Repeat::Finite(0));
+    encoder.add(&frame(2, 2, 9), 0.1).unwrap();
+    assert!(encoder.encode().is_ok());
+}
 
-        // Create two simple frames (black and white)
-        frames.extend_from_slice(&create_test_frame(width, height, 0));
-        frames.extend_from_slice(&create_test_frame(width, height, 255));
+#[test]
+fn rejects_a_frame_with_the_wrong_size() {
+    let mut encoder = encoder(2, 2, Repeat::Infinite);
+    let result = encoder.add(&frame(2, 1, 0), 0.1);
+    assert!(matches!(result, Err(Error::WrongSize(_))));
+}
 
-        let result = encode(
-            &frames,
-            2, // num_of_frames
-            width,
-            height,
-            Some(10), // fps
-            None,     // frame_durations
-            Some(80), // quality
-            None,     // repeat
-            None,     // resize_width
-            None,     // resize_height
-        );
+#[test]
+fn rejects_an_animation_without_frames() {
+    let result = encoder(2, 2, Repeat::Infinite).encode();
+    assert!(matches!(result, Err(Error::NoFrames)));
+}
 
-        // Basic sanity check - ensure we get some output
-        assert!(!result.is_empty());
-        // Verify it starts with GIF89a header
-        assert_eq!(&result[0..6], b"GIF89a");
-    }
-
-    #[test]
-    #[should_panic(expected = "Only a single image file was given as an input")]
-    fn test_single_frame_validation() {
-        let frame = create_test_frame(2, 2, 0);
-        encode(&frame, 1, 2, 2, Some(10), None, None, None, None, None);
-    }
-
-    #[test]
-    fn test_frame_timing_with_durations() {
-        let width = 2;
-        let height = 2;
-        let mut frames = Vec::new();
-        frames.extend_from_slice(&create_test_frame(width, height, 0));
-        frames.extend_from_slice(&create_test_frame(width, height, 255));
-
-        let result = encode(
-            &frames,
-            2,
-            width,
-            height,
-            None,                 // fps
-            Some(vec![100, 200]), // frame_durations in ms
-            None,
-            None,
-            None,
-            None,
-        );
-
-        assert!(!result.is_empty());
-    }
-
-    #[test]
-    #[should_panic(expected = "Either FPS or Frame Durations must be provided")]
-    fn test_missing_timing_parameters() {
-        let frames = create_test_frame(2, 2, 0);
-        encode(
-            &frames, 2, 2, 2, None, // fps
-            None, // frame_durations
-            None, None, None, None,
-        );
-    }
-
-    #[test]
-    #[should_panic(expected = "FPS and Frame Durations cannot be provided at the same time")]
-    fn test_both_timing_parameters() {
-        let frames = create_test_frame(2, 2, 0);
-        encode(
-            &frames,
-            2,
-            2,
-            2,
-            Some(10),             // fps
-            Some(vec![100, 200]), // frame_durations
-            None,
-            None,
-            None,
-            None,
-        );
-    }
-
-    #[test]
-    #[should_panic(expected = "The number of frame durations provided does not match")]
-    fn test_mismatched_frame_durations() {
-        let frames = vec![0u8; 32]; // Two 2x2 frames
-        encode(
-            &frames,
-            2,
-            2,
-            2,
-            None,
-            Some(vec![100]), // Only one duration for two frames
-            None,
-            None,
-            None,
-            None,
-        );
-    }
+#[test]
+fn cannot_finish_twice() {
+    let mut encoder = encoder(2, 2, Repeat::Infinite);
+    encoder.add(&frame(2, 2, 0), 0.1).unwrap();
+    encoder.encode().unwrap();
+    assert!(encoder.encode().is_err());
 }
